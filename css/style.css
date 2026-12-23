@@ -1,0 +1,90 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #2b2342; overflow: hidden; }
+body { display: flex; align-items: center; justify-content: center;
+  font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", sans-serif; }
+#wrap { position: relative; width: 960px; height: 540px; transform-origin: center center; flex: none; }
+canvas { display: block; border-radius: 12px; background: #bfe8ff; }
+#ui { position: absolute; inset: 0; color: #43305c; }
+#ui:empty { pointer-events: none; }
+
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 12px; padding: 18px; border-radius: 12px; overflow: auto;
+  background: rgba(255, 244, 250, .93); }
+.screen.clear { background: rgba(43, 35, 66, .55); color: #fff; }
+.screen.title { background: transparent; justify-content: flex-end; padding-bottom: 40px; }
+h1 { font-size: 30px; letter-spacing: .04em; }
+h2 { font-size: 22px; }
+.sub { font-size: 13px; opacity: .8; text-align: center; line-height: 1.6; }
+
+.row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: stretch; }
+button { font: inherit; font-weight: bold; color: #43305c; background: #fff; border: 3px solid #d9c3f0;
+  border-radius: 14px; padding: 9px 18px; cursor: pointer; box-shadow: 0 4px 0 #cbb2e6; }
+button:hover, button:focus-visible { border-color: #ff7fb0; transform: translateY(-2px); outline: none; }
+button.primary { background: #ff8fbb; border-color: #ff6fa6; color: #fff; box-shadow: 0 4px 0 #d9548a; font-size: 18px; }
+button:disabled { opacity: .45; cursor: default; transform: none; }
+button.on { background: #ffe58a; border-color: #f2b51d; }
+button.small { font-size: 12px; padding: 5px 10px; border-radius: 10px; }
+
+.card { width: 208px; min-height: 196px; display: flex; flex-direction: column; align-items: center;
+  gap: 6px; text-align: center; padding: 12px 10px; }
+.card .icon { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-size: 34px; border: 3px solid #fff; box-shadow: 0 2px 6px #0002; }
+.card b { font-size: 15px; }
+.card .desc { font-size: 12px; font-weight: normal; line-height: 1.55; }
+.card .tag { font-size: 11px; font-weight: normal; border-radius: 8px; padding: 1px 8px; background: #efe3ff; }
+.card .syn { font-size: 11px; color: #d0397a; }
+.card .key { font-size: 11px; opacity: .55; margin-top: auto; }
+.card.compact { width: 178px; min-height: 150px; }
+
+.panel { background: #fff; border: 3px solid #e3d2f5; border-radius: 16px; padding: 10px 14px;
+  color: #43305c; font-size: 13px; line-height: 1.7; }
+.list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 880px; }
+.item { display: flex; align-items: center; gap: 10px; background: #fff; border: 3px solid #e3d2f5;
+  border-radius: 14px; padding: 7px 10px; font-size: 12px; line-height: 1.4; }
+.item .ico { font-size: 26px; width: 36px; text-align: center; flex: none; }
+.item .txt { flex: 1; }
+.item .txt b { font-size: 13px; display: block; }
+.wallet { font-weight: bold; background: #43305c; color: #ffe58a; border-radius: 999px; padding: 4px 16px; }
+kbd { display: inline-block; border: 1px solid #b9a3d8; border-bottom-width: 3px; border-radius: 5px;
+  padding: 0 6px; background: #fff; color: #43305c; font-size: 11px; }
+
+#toast { position: absolute; left: 0; right: 0; top: 112px; display: flex; flex-direction: column;
+  align-items: center; gap: 6px; pointer-events: none; }
+#toast div { background: #43305cee; color: #ffe58a; font-weight: bold; font-size: 14px;
+  padding: 6px 18px; border-radius: 999px; animation: pop .25s ease-out; }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } }
+
+/* ---------- スマホ ---------- */
+.screen { justify-content: safe center; touch-action: pan-y; }
+.screen.title { justify-content: flex-end; }
+body.touch { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body.touch button { touch-action: manipulation; }
+body.touch .card .desc { font-size: 14px; }
+body.touch .card b { font-size: 17px; }
+body.touch .sub { font-size: 15px; }
+body.touch .item { font-size: 13px; }
+body.touch button.small { font-size: 15px; padding: 9px 14px; }
+#touch { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 5; font-weight: bold; }
+#touch.show { display: block; }
+#touch > * { position: absolute; pointer-events: auto; touch-action: none; }
+.tb { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: #ffffff73; border: 3px solid #43305caa; color: #43305c; font-size: 13px; }
+.tb.press { background: #ff8fbbd9; color: #fff; }
+.tb-left, .tb-right { width: 76px; height: 76px; bottom: calc(18px + env(safe-area-inset-bottom)); font-size: 26px; }
+.tb-left { left: calc(12px + env(safe-area-inset-left)); }
+.tb-right { left: calc(100px + env(safe-area-inset-left)); }
+.tb-down { left: calc(188px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 52px; height: 52px; }
+.tb-jump { right: calc(12px + env(safe-area-inset-right)); bottom: 16px; width: 82px; height: 82px; }
+.tb-main { right: calc(104px + env(safe-area-inset-right)); bottom: 16px; width: 72px; height: 72px; }
+.tb-dash { right: calc(18px + env(safe-area-inset-right)); bottom: 108px; }
+.tb-sub { right: calc(92px + env(safe-area-inset-right)); bottom: 98px; }
+.tb-skill { right: calc(186px + env(safe-area-inset-right)); bottom: 16px; }
+.tb-menu { right: calc(10px + env(safe-area-inset-right)); top: 56px; width: 44px; height: 44px; }
+.tb-auto { right: calc(62px + env(safe-area-inset-right)); top: 60px; font: inherit; font-size: 12px; padding: 6px 10px;
+  background: #ffffffb3; box-shadow: none; border-width: 2px; }
+#rotate { display: none; }
+@media (orientation: portrait) {
+  body.touch #rotate { display: flex; position: fixed; inset: 0; z-index: 10; align-items: center; justify-content: center;
+    background: #2b2342; color: #fff; font-weight: bold; font-size: 18px; }
+}
+body.touch #toast { top: 186px; }
