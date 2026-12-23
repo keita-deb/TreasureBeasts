@@ -8,7 +8,7 @@ TB.run = (() => {
 
   const treasurePool = () => Object.keys(TB.TREASURES).filter(id => !TB.TREASURES[id].locked || save().treasures.includes(id));
   const weaponPool = slot => Object.keys(TB.WEAPONS).filter(id => TB.WEAPONS[id].slot === slot && save().weapons.includes(id));
-  const worldList = () => ['candy', 'toy', 'kitchen'];
+  const worldList = () => Object.keys(TB.WORLDS).filter(w => !TB.WORLDS[w].locked);
   const totalWorlds = () => 3 + (save().dream ? 1 : 0);
 
   function newRun() {
@@ -27,12 +27,13 @@ TB.run = (() => {
   }
 
   function clearField() {
-    Object.assign(G, { enemies: [], shots: [], foeShots: [], zones: [], fx: [], pending: [], lasers: [], hazards: [], cam: 0, hitstop: 0, shake: 0, slowT: 0, hurtT: 0 });
+    Object.assign(G, { enemies: [], shots: [], foeShots: [], zones: [], fx: [], pending: [], lasers: [], hazards: [], cam: 0, hitstop: 0, shake: 0, slowT: 0, hurtT: 0, floatT: 0 });
   }
 
   function chooseWorld() {
-    const left = worldList().filter(w => !G.run.done.includes(w));
-    if (!left.length && save().dream && !G.run.done.includes('dream')) left.push('dream');
+    /* 好きな3ワールドを選ぶ。解放していれば最後に夢の浮遊島 */
+    const left = G.run.done.length < 3 ? worldList().filter(w => !G.run.done.includes(w))
+      : save().dream && !G.run.done.includes('dream') ? ['dream'] : [];
     if (!left.length) return finish(true);
     G.state = 'menu';
     ui().worldSelect(left, id => {
@@ -51,6 +52,7 @@ TB.run = (() => {
     const width = boss ? TB.W : 2900;
     const platforms = [];
     const belts = [];
+    const bubbles = [];
     if (boss) {
       platforms.push({ x: 90, y: 345, w: 150 }, { x: 720, y: 345, w: 150 });
     } else {
@@ -62,6 +64,7 @@ TB.run = (() => {
       if (wid === 'candy') for (const x of [620, 1500]) platforms.push({ x: x + irand(-80, 80), y: TB.GROUND - 16, w: 76, type: 'bounce' });
       if (wid === 'toy') for (const x of [480, 1050, 1650]) belts.push({ x, w: 260, dir: pick([-1, 1]) });
       if (wid === 'toy') platforms.forEach((p, i) => { if (i % 2) { p.type = 'belt'; p.dir = pick([-1, 1]); } });
+      if (wid === 'sea') for (const x of [560, 1300, 2100]) bubbles.push({ x: x + irand(-90, 90), w: 80 });
       if (wid === 'dream') platforms.forEach((p, i) => { p.type = 'float'; p.baseX = p.x; p.phase = i; });
     }
     for (const p of platforms) p.type = p.type || 'solid';
@@ -69,17 +72,16 @@ TB.run = (() => {
     const foes = TB.WORLDS[wid].foes;
     const waves = [];
     if (type === 'battle' || type === 'elite') {
-      const finale = wid === 'dream' && type === 'elite' && G.run.depth === 3;
-      const n = finale ? 5 : type === 'elite' ? 3 : 4;
+      const n = type === 'elite' ? 3 : 4;
       for (let i = 0; i < n; i++) {
         const count = 2 + Math.min(2, G.run.world) + (i > 0 ? 1 : 0) - (G.run.world === 0 && G.run.depth === 0 ? 1 : 0);
         const list = [];
         for (let k = 0; k < count; k++) list.push({ kind: pick(foes) });
         if (type === 'elite') { list.length = Math.max(2, list.length - 1); list.push({ kind: pick(foes), elite: true }); }
-        waves.push({ at: finale ? 0 : i * 640, x: finale ? 600 : 520 + i * 640, list, done: false });
+        waves.push({ x: 520 + i * 640, list, done: false });
       }
     }
-    return { type, width, platforms, belts, waves, cleared: false, clearT: 0, sequential: wid === 'dream' && type === 'elite' && G.run.depth === 3, hazardT: 3 };
+    return { type, width, platforms, belts, bubbles, waves, cleared: false, clearT: 0, hazardT: 3 };
   }
 
   function startRoom(type) {
@@ -108,13 +110,13 @@ TB.run = (() => {
       pl.x = nx;
     }
     if (p.onGround && p.y + p.h >= TB.GROUND) for (const b of r.belts) if (p.x + p.w / 2 > b.x && p.x + p.w / 2 < b.x + b.w) p.x = TB.clamp(p.x + b.dir * 90 * dt, 0, r.width - p.w);
+    for (const b of r.bubbles) if (p.x + p.w > b.x && p.x < b.x + b.w && p.y > 290 && !TB.input.held.down) p.vy = Math.max(p.vy - 3200 * dt, -430);
     if (G.run.worldId === 'kitchen' && !r.cleared && r.type !== 'boss') {
       r.hazardT -= dt;
       if (r.hazardT <= 0) { r.hazardT = rand(2.2, 3.6); G.hazards.push({ x: TB.clamp(p.x + rand(-160, 240), 200, r.width - 100), warn: .9, on: 1, dmg: 9 * (1 + G.run.world * .2) }); }
     }
     for (const w of r.waves) {
       if (w.done) continue;
-      if (r.sequential) { if (!G.enemies.length) spawnWave(w); break; }
       if (p.x + 420 > w.x) spawnWave(w);
     }
     if (!r.cleared && !G.enemies.length && r.waves.every(w => w.done) && p.hp > 0) {
@@ -144,10 +146,7 @@ TB.run = (() => {
   function next() {
     G.run.depth++;
     G.state = 'menu';
-    if (G.run.worldId === 'dream') {
-      if (G.run.depth > 3) { G.run.done.push('dream'); return chooseWorld(); }
-      if (G.run.depth === 3) return ui().route([{ type: 'elite', label: '大連戦（最終）' }], () => startRoom('elite'));
-    } else if (G.run.depth > 3) return chooseWorld();
+    if (G.run.depth > 3) return chooseWorld();
     else if (G.run.depth === 3) return ui().route([{ type: 'boss' }, { type: 'shop', label: '直前の屋台' }], go);
     const types = shuffle(['battle', 'elite', 'chest', 'shop', 'event']).slice(0, 3);
     if (!types.some(t => t === 'battle' || t === 'elite')) types[0] = 'battle';

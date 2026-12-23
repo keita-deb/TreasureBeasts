@@ -64,7 +64,7 @@ TB.touch = (() => {
     const p = G.player, px = p.x + p.w / 2, py = p.y + p.h / 2;
     let best = null, bd = 1e9;
     for (const e of G.enemies) {
-      if (e.hp <= 0 || e.spawnT) continue;
+      if (e.hp <= 0 || e.spawnT || e.faded) continue;
       const d = Math.hypot(e.x + e.w / 2 - px, e.y + e.h / 2 - py);
       if (d < bd) { bd = d; best = e; }
     }

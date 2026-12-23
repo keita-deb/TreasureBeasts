@@ -20,6 +20,9 @@ TB.art = (() => {
     if (fill) { c.fillStyle = fill; c.fill(); }
     if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke(); }
   }
+  /* 追加ワールド（stages.js）の絵を登録する場所 */
+  const extraEnemy = {}, extraBoss = {}, extraBg = {};
+
   function eyes(c, x, y, gap, r, angry) {
     for (const s of [-1, 1]) {
       ell(c, x + s * gap, y, r, r * 1.25, INK, null);
@@ -160,7 +163,7 @@ TB.art = (() => {
       box(c, -4, -h * .65, 8, h * .65, 4, '#cfd8e6');
       ell(c, 0, -h * .75, w / 2, h * .26, '#e6edf7');
       eyes(c, 3, -h * .76, 5, 2.5, true);
-    }
+    } else if (extraEnemy[id]) extraEnemy[id](c, w, h, t);
     c.restore();
   }
 
@@ -197,6 +200,8 @@ TB.art = (() => {
         ell(c, s * w * .56, -h * .24 + sw * s, 20, 20, col);
       }
       box(c, -3, -h - 16, 6, 16, 2, INK, null); ell(c, 0, -h - 18, 8, 8, '#ff9f2e');
+    } else if (extraBoss[b.kind]) {
+      extraBoss[b.kind](c, b, t);
     } else {
       const col = b.enraged ? '#8a3b34' : '#55546b';
       box(c, -w * .9, -h * .56, w * .5, 22, 10, '#c98a52');
@@ -243,6 +248,8 @@ TB.art = (() => {
         if (k === 0) { box(c, x + 30, 300, 120, 170, 14, '#e8a86e', null); box(c, x + 20, 286, 140, 24, 10, '#f5c792', null); }
         else if (k === 1) { ell(c, x + 100, 260, 75, 75, '#c9805a', null); box(c, x + 160, 250, 110, 20, 9, '#c9805a', null); }
         else { ell(c, x + 90, 360, 55, 40, '#fff', null); ell(c, x + 96, 356, 20, 18, '#ffd14f', null); }
+      } else if (extraBg[world]) {
+        extraBg[world](c, x, k, t, n);
       } else {
         const fy = 230 + k * 70 + Math.sin(t + n) * 8;
         poly(c, [x + 30, fy, x + 180, fy, x + 130, fy + 60, x + 100, fy + 40, x + 70, fy + 75], '#7e6bbd', null);
@@ -253,5 +260,5 @@ TB.art = (() => {
     if (world === 'dream') for (let i = 0; i < 40; i++) ell(c, (i * 197 - cam * .05 % W + W) % W, (i * 83) % 260, 2, 2, '#fff', null);
   }
 
-  return { ell, box, poly, eyes, hero, enemy, boss, background, INK };
+  return { ell, box, poly, eyes, hero, enemy, boss, background, INK, extraEnemy, extraBoss, extraBg };
 })();

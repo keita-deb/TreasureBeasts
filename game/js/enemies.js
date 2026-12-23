@@ -18,7 +18,7 @@ TB.foes = (() => {
     const w = d.w * k, h = d.h * k;
     const hp = Math.round(d.hp * s.hp * (elite ? 3 : 1));
     return {
-      kind, x: clamp(x, 0, G.room.width - w), y: d.move === 'fly' ? rand(230, 340) : TB.GROUND - h, w, h,
+      kind, x: clamp(x, 0, G.room.width - w), y: d.move === 'fly' || d.move === 'ghost' ? rand(230, 340) : TB.GROUND - h, w, h,
       vx: 0, vy: 0, kvx: 0, hp, maxHp: hp, dmg: d.dmg * s.dmg * (elite ? 1.25 : 1), elite: !!elite,
       move: d.move, speed: d.speed * (elite ? 1.1 : 1), weak: d.weak, resist: d.resist,
       status: newStatus(), stun: 0, flash: 0, seed: rand(0, 9), face: -1, cd: rand(.8, 2), state: 'idle', stateT: 0, spawnT: .6
@@ -74,6 +74,11 @@ TB.foes = (() => {
           e.cd = rand(1.9, 2.8); e.tele = false;
           for (const sp of e.elite ? [-.22, 0, .22] : [0]) shot(...aim(e, 250, sp), e.dmg * .85);
         }
+      } else if (e.move === 'ghost') {
+        /* 2.4秒見える → 1.2秒消える。消えている間は当たらないし当てられない */
+        e.faded = (G.time + e.seed) % 3.6 > 2.4;
+        vx = toward * (dist > 20 ? e.speed : 0);
+        e.y += clamp(p.y + p.h - e.h - e.y, -1, 1) * 80 * dt;
       } else if (e.move === 'charge') {
         if (e.state === 'idle') {
           vx = toward * e.speed * .6;
@@ -89,7 +94,7 @@ TB.foes = (() => {
     }
     e.x = clamp(e.x + (vx + e.kvx) * dt, 0, G.room.width - e.w);
     e.kvx *= Math.pow(.003, dt);
-    if (e.move !== 'fly') e.onGround = !!TB.combat.physics(e, dt, 1600);
+    if (e.move !== 'fly' && e.move !== 'ghost') e.onGround = !!TB.combat.physics(e, dt, 1600);
     else if (e.vy < 0) { e.y += e.vy * dt; e.vy += 900 * dt; } else e.vy = 0;
   }
 
@@ -153,6 +158,14 @@ TB.foes = (() => {
       if (b.stateT <= 0) { b.state = 'idle'; b.cd = 1.2; }
     } else if (b.state === 'leap') {
       b.x = clamp(b.x + b.lvx * dt, 0, G.room.width - b.w);
+    } else if (b.state === 'warp') {
+      b.stateT -= dt;
+      if (b.stateT <= 0) {
+        /* プレイヤーの反対側に現れて、弾を全方向に出す */
+        b.x = clamp(p.x + (p.x > G.room.width / 2 ? -260 : 200), 0, G.room.width - b.w);
+        b.state = 'idle'; b.faded = false; b.cd = 1.4;
+        for (let i = 0; i < b.burst; i++) { const a = i * Math.PI * 2 / b.burst; shot(b.x + b.w / 2, b.y + b.h / 2, Math.cos(a) * 210, Math.sin(a) * 210, b.dmg * .75, { r: 10, color: '#c9a8ff' }); }
+      }
     }
     const wasAir = b.y + b.h < TB.GROUND - 2;
     b.vy += 1700 * dt; b.y += b.vy * dt;
@@ -177,7 +190,7 @@ TB.foes = (() => {
       const k = slow * (e.status.slow > 0 ? .6 : 1);
       (e.isBoss ? updateBoss : updateEnemy)(e, dt * k);
       const pad = e.isBoss ? 18 : 6;
-      if (e.stun <= 0 && overlap({ x: e.x + pad, y: e.y + pad, w: e.w - pad * 2, h: e.h - pad }, p)) TB.combat.hurt(e.dmg, e.x + e.w / 2);
+      if (e.stun <= 0 && !e.faded && overlap({ x: e.x + pad, y: e.y + pad, w: e.w - pad * 2, h: e.h - pad }, p)) TB.combat.hurt(e.dmg, e.x + e.w / 2);
     }
     G.enemies = G.enemies.filter(e => e.hp > 0);
 
@@ -213,6 +226,7 @@ TB.foes = (() => {
     const art = TB.art;
     for (const h of G.hazards) {
       if (h.warn > 0) art.box(c, h.x - 32, TB.GROUND - 6, 64, 6, 3, '#ff7a3d88', null);
+      else if (h.kind === 'tentacle') { art.box(c, h.x - 16, TB.GROUND - 82, 32, 86, 16, '#ff7a8a'); for (let i = 0; i < 3; i++) art.ell(c, h.x, TB.GROUND - 64 + i * 22, 6, 5, '#ffd0d8', null); }
       else for (let i = -2; i <= 2; i++) {
         const hh = 34 + Math.sin(G.time * 20 + i * 2) * 10 - Math.abs(i) * 7;
         art.poly(c, [h.x + i * 13 - 9, TB.GROUND, h.x + i * 13, TB.GROUND - hh, h.x + i * 13 + 9, TB.GROUND], i % 2 ? '#ffd14f' : '#ff7a3d', null);
@@ -220,7 +234,9 @@ TB.foes = (() => {
     }
     for (const e of G.enemies) {
       if (e.spawnT > 0) { const k = Math.max(0, 1 - e.spawnT); art.ell(c, e.x + e.w / 2, e.y + e.h / 2, e.w * k, e.h * k, '#ffffff88', '#fff', 3); continue; }
+      c.globalAlpha = e.faded ? .22 : 1;
       if (e.isBoss) art.boss(c, e, G.time); else art.enemy(c, e, e.status.freeze > 0 ? 0 : G.time);
+      c.globalAlpha = 1;
       if (e.flash > 0) { c.globalAlpha = .55; art.ell(c, e.x + e.w / 2, e.y + e.h / 2, e.w * .48, e.h * .48, '#fff', null); c.globalAlpha = 1; }
       if (e.status.freeze > 0) art.box(c, e.x - 5, e.y - 5, e.w + 10, e.h + 8, 10, '#bfefff77', '#e9fbff', 3);
       if (e.tele) { c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ff3d55'; c.fillText('!', e.x + e.w / 2, e.y - 14); }
@@ -238,5 +254,5 @@ TB.foes = (() => {
     for (const s of G.foeShots) art.ell(c, s.x, s.y, s.r, s.r, s.color, art.INK, 3);
   }
 
-  return { bind(g) { G = g; }, make, makeBoss, update, draw };
+  return { bind(g) { G = g; }, make, makeBoss, update, draw, shot, BOSS_AI };
 })();

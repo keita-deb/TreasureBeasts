@@ -9,7 +9,7 @@ TB.combat = (() => {
   const syn = id => G.run.synergies.includes(id);
   const rectOf = e => ({ x: e.x, y: e.y, w: e.w, h: e.h });
   const center = e => ({ x: e.x + e.w / 2, y: e.y + e.h / 2 });
-  const alive = () => G.enemies.filter(e => e.hp > 0 && !e.spawnT);
+  const alive = () => G.enemies.filter(e => e.hp > 0 && !e.spawnT && !e.faded);
   const sizeMul = () => has('giant') ? 1.45 : 1;
 
   function nearest(x, y, range, skip) {
@@ -327,7 +327,7 @@ TB.combat = (() => {
     for (const k of ['inv', 'mainCd', 'subCd', 'skillCd', 'comboT', 'boostT', 'dashCd', 'driveT', 'bubbleT', 'dropT']) if (p[k] > 0) p[k] -= dt;
     const dir = (inp.held.right ? 1 : 0) - (inp.held.left ? 1 : 0);
     if (dir && p.dashT <= 0) p.face = dir;
-    const gravity = G.run.worldId === 'dream' ? 1150 : 1750;
+    const gravity = G.floatT > 0 ? -420 : G.run.worldId === 'dream' || G.run.worldId === 'sea' ? 1150 : 1750;
 
     if (inp.pressed.dash && p.dashCd <= 0) {
       p.dashT = .18; p.dashCd = ch.dashCd; p.inv = Math.max(p.inv, .3);
@@ -340,6 +340,10 @@ TB.combat = (() => {
       p.dashT -= dt; p.vx = p.face * 720; p.vy = 0;
       G.fx.push({ type: 'ghost', x: p.x + p.w / 2, y: p.y + p.h, face: p.face, t: .2, max: .2, vx: 0, vy: 0 });
     } else p.vx = dir * ch.speed * (has('wind') ? 1.08 : 1);
+
+    /* 氷の床はすぐに止まれない */
+    if (G.run.worldId === 'ice' && p.dashT <= 0 && p.onGround) p.vx = p.svx = (p.svx || 0) + (p.vx - (p.svx || 0)) * Math.min(1, dt * 3.5);
+    else p.svx = p.vx;
 
     const jumps = ch.jumps + (has('spring') ? 1 : 0);
     if (inp.pressed.jump) {
@@ -358,6 +362,7 @@ TB.combat = (() => {
     const was = p.onGround, fallV = p.vy;
     p.ground = physics(p, dt, p.dashT > 0 ? 0 : gravity, p.dropT > 0);
     p.onGround = !!p.ground;
+    if (G.floatT > 0) { p.vy = Math.max(p.vy, -230); p.y = Math.max(p.y, 90); }
     if (p.onGround) {
       p.jumpsLeft = jumps - 1; p.bounced = false;
       if (!was && fallV > 300) {

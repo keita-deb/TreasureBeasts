@@ -136,7 +136,7 @@ TB.ui = (() => {
     const hpCost = 25 + d.hpLv * 20, coinCost = 30 + d.startCoin * 30;
     const kills = Object.entries(TB.BOSSES).map(([id, b]) => `${b.name} ×${d.bossKills[id] || 0}`).join('　');
     listScreen('📜 冒険者ギルド', `討伐記録：${kills}`, [
-      { icon: '🏝️', name: '夢の浮遊島', desc: '3ワールドの後に挑める追加ステージ（最後は大連戦）', label: d.dream ? '解放済' : '解放 ⭐120', disabled: d.dream || d.stars < 120, act: buy(120, () => { d.dream = true; }) },
+      { icon: '🏝️', name: '夢の浮遊島', desc: '3ワールドの後に挑める追加ステージ（ボス：夢喰いモンスター）', label: d.dream ? '解放済' : '解放 ⭐120', disabled: d.dream || d.stars < 120, act: buy(120, () => { d.dream = true; }) },
       { icon: '❤️', name: `体力の修行 Lv${d.hpLv}`, desc: '最大HPが永久に+10', label: d.hpLv >= 6 ? '最大' : `修行 ⭐${hpCost}`, disabled: d.hpLv >= 6 || d.stars < hpCost, act: buy(hpCost, () => d.hpLv++) },
       { icon: '👛', name: `おこづかい Lv${d.startCoin}`, desc: '冒険開始時のコイン+20', label: d.startCoin >= 3 ? '最大' : `支援 ⭐${coinCost}`, disabled: d.startCoin >= 3 || d.stars < coinCost, act: buy(coinCost, () => d.startCoin++) }
     ], guild);
@@ -146,9 +146,9 @@ TB.ui = (() => {
   function worldSelect(list, done) {
     const acts = list.map(id => () => done(id));
     show(`<h2>どのワールドへ行く？</h2><div class="sub">${G.run.done.length + 1} / ${TB.run.totalWorlds()} ワールド目　※後に回すほど敵が強くなります</div>
-      <div class="row">${list.map((id, i) => {
+      <div class="row" style="max-width:620px">${list.map((id, i) => {
         const w = TB.WORLDS[id], b = w.boss && TB.BOSSES[w.boss];
-        return `<button class="card" data-a="${i}"><span class="icon" style="background:linear-gradient(${w.sky[0]},${w.sky[1]})">${{ candy: '🍭', toy: '🧸', kitchen: '🍳', dream: '🏝️' }[id]}</span>
+        return `<button class="card compact" data-a="${i}"><span class="icon" style="background:linear-gradient(${w.sky[0]},${w.sky[1]})">${w.icon || { candy: '🍭', toy: '🧸', kitchen: '🍳', dream: '🏝️' }[id]}</span>
           <b>${w.name}</b><span class="desc">${b ? `ボス：${b.name}<br>弱点：${TB.ELEMENTS[b.weak].name}　耐性：${TB.ELEMENTS[b.resist].name}` : '最後は大連戦'}<br>${w.gimmick}</span><span class="key">[${i + 1}]</span></button>`;
       }).join('')}</div>`, acts);
   }

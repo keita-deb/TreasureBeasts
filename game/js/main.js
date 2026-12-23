@@ -22,6 +22,7 @@
       if (TB.input.pressed.menu) { TB.input.flush(); TB.ui.pause(); return; }
       if (G.hitstop > 0) { G.hitstop -= dt; return; }
       if (G.slowT > 0) G.slowT -= dt;
+      if (G.floatT > 0) G.floatT -= dt;
       TB.combat.updatePlayer(dt);
       TB.combat.updateShots(dt);
       TB.foes.update(dt);
@@ -55,6 +56,10 @@
     for (const b of room.belts) {
       art.box(c, b.x, TB.GROUND, b.w, 16, 6, '#43305c', null);
       for (let x = (G.time * 90 * b.dir % 40 + 40) % 40; x < b.w - 12; x += 40) art.poly(c, [b.x + x + (b.dir > 0 ? 0 : 10), TB.GROUND + 3, b.x + x + (b.dir > 0 ? 10 : 0), TB.GROUND + 8, b.x + x + (b.dir > 0 ? 0 : 10), TB.GROUND + 13], '#ffd45e', null);
+    }
+    for (const b of room.bubbles) for (let i = 0; i < 9; i++) {
+      const y = TB.GROUND - ((G.time * 130 + i * 34) % 300);
+      art.ell(c, b.x + 14 + (i * 29) % (b.w - 24), y, 5 + i % 3 * 3, 5 + i % 3 * 3, '#ffffff33', '#ffffffcc', 2);
     }
     for (const p of room.platforms) {
       if (p.type === 'bounce') { art.box(c, p.x, p.y, p.w, 18, 9, '#ff5fa2'); art.ell(c, p.x + p.w * .25, p.y + 6, 7, 3, '#ffffffaa', null); continue; }
